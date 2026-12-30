@@ -19,23 +19,47 @@ const Dashboard = ({ user, onLogout }) => {
     const [loading, setLoading] = useState(true);
     const [showNotices, setShowNotices] = useState(false);
 
+    const fetchJsonList = async (url) => {
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            return data.success && Array.isArray(data.data) ? data.data : [];
+        } catch (error) {
+            console.error(`Error fetching ${url}:`, error);
+            return [];
+        }
+    };
+
     const fetchStats = async () => {
         setLoading(true);
         try {
             // Si no es admin, filtramos por su ID
             const query = user.rol !== 'admin' ? `?usuario_id=${user.id}` : '';
-            const response = await fetch(`./api/stats.php${query}`);
-            const data = await response.json();
-            if (data.success) {
-                setStats(data.data);
+            const [socios, prestamos, movimientos, avisos] = await Promise.all([
+                fetchJsonList(`./api/socios/list.php${query}`),
+                fetchJsonList(`./api/prestamos/list.php${query}`),
+                fetchJsonList(`./api/movimientos/list.php${query}`),
+                fetchJsonList('./api/avisos/list.php')
+            ]);
 
-                // Para no-admin: verificar si hay avisos nuevos
-                if (user.rol !== 'admin' && data.data.avisos && data.data.avisos.length > 0) {
-                    const avisosLeidos = JSON.parse(localStorage.getItem(`avisos_leidos_${user.id}`) || '[]');
-                    const hayNuevos = data.data.avisos.some(a => !avisosLeidos.includes(a.id));
-                    if (hayNuevos) {
-                        setShowNotices(true);
-                    }
+            const nextStats = {
+                saldo_total: socios.reduce((sum, socio) => sum + parseFloat(socio.saldo_total || 0), 0),
+                total_socios: socios.length,
+                prestamos_activos: prestamos.filter((prestamo) => prestamo.estado === 'activo').length,
+                recientes: movimientos.slice(0, 5).map((movimiento) => ({
+                    ...movimiento,
+                    nombre_completo: movimiento.nombre_completo || movimiento.socio_nombre || ''
+                })),
+                avisos: avisos.slice(0, 5)
+            };
+            setStats(nextStats);
+
+            // Para no-admin: verificar si hay avisos nuevos
+            if (user.rol !== 'admin' && nextStats.avisos.length > 0) {
+                const avisosLeidos = JSON.parse(localStorage.getItem(`avisos_leidos_${user.id}`) || '[]');
+                const hayNuevos = nextStats.avisos.some(a => !avisosLeidos.includes(a.id));
+                if (hayNuevos) {
+                    setShowNotices(true);
                 }
             }
         } catch (error) {
@@ -46,16 +70,7 @@ const Dashboard = ({ user, onLogout }) => {
     };
 
     useEffect(() => {
-        const initDashboard = async () => {
-            await fetchStats();
-            // Auto-repair DB schema silently to ensure columns exist
-            try {
-                fetch('./api/migrate_schema_repair.php');
-            } catch (e) {
-                console.error("Auto-repair failed", e);
-            }
-        };
-        initDashboard();
+        fetchStats();
 
         // Auto-refresh stats
         const interval = setInterval(fetchStats, 30000);
@@ -403,7 +418,7 @@ const Dashboard = ({ user, onLogout }) => {
                                         <p style={{ fontSize: '0.9rem', color: 'var(--text-main)', lineHeight: '1.4' }}>{aviso.contenido}</p>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px' }}>
                                             <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                                                {new Date(aviso.fecha_creacion || Date.now()).toLocaleString()}
+                                                {new Date(aviso.fecha_publicacion || aviso.fecha_creacion || Date.now()).toLocaleString()}
                                             </span>
                                             {isRead && <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Leído</span>}
                                         </div>

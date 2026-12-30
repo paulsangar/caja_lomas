@@ -31,7 +31,8 @@ class Auth {
     private function generateToken($user) {
         // En una implementación real usaríamos una librería JWT. 
         // Para este entorno, crearemos un hash simple pero seguro con una expiración.
-        $secret = "S3cr3t_K3y_C4j4_L0m4s"; // Debe cambiarse en producción
+        require_once __DIR__ . '/../config/secrets.php';
+        $secret = $auth_token_secret;
         return base64_encode(json_encode([
             "id" => $user['id'],
             "role" => $user['rol'],

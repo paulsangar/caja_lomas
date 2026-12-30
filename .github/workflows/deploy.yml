@@ -32,6 +32,7 @@ jobs:
           cp -r api deploy_dir/
           # No subir archivos sensibles ni innecesarios
           rm -rf deploy_dir/api/config/db.php
+          rm -rf deploy_dir/api/config/secrets.php
           rm -rf deploy_dir/api/database
 
       - name: Deploy to HostGator

@@ -29,3 +29,8 @@ jobs:
           protocol: ftp
           local-dir: ./        # CAMBIA esto si quieres subir otra carpeta (ej: ./dist)
           server-dir: /        # CAMBIA esto si tu hosting usa /public_html o similar
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/api/config/secrets.php

@@ -89,20 +89,6 @@ const Configuracion = ({ user }) => {
         fetchAvisos();
     };
 
-    const handleRepairDB = async () => {
-        if (!window.confirm('¿Ejecutar reparación profunda de base de datos? Esto verificará y creará columnas faltantes.')) return;
-
-        try {
-            const response = await fetch('./api/migrate_schema_repair.php');
-            const data = await response.json();
-
-            let msg = data.details ? data.details.join('\n') : data.message;
-            alert(data.success ? `ÉXITO:\n${msg}` : `ERROR:\n${msg}`);
-        } catch (error) {
-            alert('Error al ejecutar script: ' + error.message);
-        }
-    };
-
     return (
         <div className="animate-fade-in">
             <h2 style={{ fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '30px' }}>
